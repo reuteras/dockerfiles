@@ -1,5 +1,5 @@
 # Python 3.14: marimo[recommended] pulls loro, whose PyO3 does not support 3.15 yet
-FROM python:3.14-trixie@sha256:40bc16b613d4d54b03d301542b3123b855b167a66436bfdc91004e46d3a64043
+FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 LABEL maintainer="Coding <code@ongoing.today>"
 
