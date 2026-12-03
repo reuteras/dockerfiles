@@ -51,21 +51,17 @@ FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af6
 WORKDIR /pcap
 ENV PATH="$PATH:/opt/bin"
 
-COPY --from=builder /opt /opt
+# Only the programs and the shared library: no headers, static lib or pkgconfig.
+COPY --from=builder /opt/bin /opt/bin
+COPY --from=builder /opt/lib/libndpi.so* /opt/lib/
 
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
+# ndpiReader has libndpi built in; libpcap is its only other runtime library.
 # hadolint ignore=DL3008
 RUN apt-get update -yqq && \
     apt-get upgrade -yqq && \
     apt-get install -yqq --no-install-recommends \
-        ca-certificates \
-        libjson-c-dev \
-        libmaxminddb-dev \
-        libnuma-dev \
-        libpcap-dev \
-        libpcre2-dev \
-        librrd-dev \
-        libtool && \
+        libpcap0.8t64 && \
     apt-get clean && \
     apt-get autoclean && \
     rm -rf /var/lib/apt/lists/* && \
@@ -75,6 +71,6 @@ RUN apt-get update -yqq && \
 USER 65534
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD ["/bin/sh", "-c", "/opt/bin/ndpi-netfilter --help || exit 1"]
+    CMD ["test", "-x", "/opt/bin/ndpiReader"]
 
 CMD ["/bin/bash"]

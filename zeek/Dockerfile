@@ -5,13 +5,16 @@ LABEL maintainer="Coding <code@ongoing.today>"
 ENV PCAP /pcap
 RUN mkdir "${PCAP}"
 
+# The compilers and headers are only needed by zkg to build the Spicy
+# analyzers (precompiled .hlto files), so they are purged in the same layer.
+# zeek-community-id is not installed: Community ID is built into Zeek since
+# 6.0 (community_id_v1), and the plugin no longer compiled.
 # hadolint ignore=DL3008
 RUN apt-get update && \
     apt-get upgrade -y && \
     apt-get -y install --no-install-recommends \
         cmake \
         g++ \
-        jq \
         libfl-dev \
         libgoogle-perftools-dev \
         libkrb5-dev \
@@ -19,11 +22,20 @@ RUN apt-get update && \
         libssl-dev \
         make \
         zlib1g-dev && \
-    zkg install --force --skiptests zeek/spicy-analyzers \
-        zeek-community-id \
-        zeek/spicy-analyzers || \
-    cat /usr/local/zeek/var/lib/zkg/logs/zeek-community-id-build.log && \
-    apt-get clean && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
+    zkg install --force --skiptests zeek/spicy-analyzers && \
+    apt-get purge -y --auto-remove \
+        cmake \
+        g++ \
+        libfl-dev \
+        libgoogle-perftools-dev \
+        libkrb5-dev \
+        libpcap0.8-dev \
+        libssl-dev \
+        make \
+        zlib1g-dev && \
+    rm -rf /usr/local/zeek/var/lib/zkg/clones/package/*/build \
+        /usr/local/zeek/var/lib/zkg/scratch && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /output
 
