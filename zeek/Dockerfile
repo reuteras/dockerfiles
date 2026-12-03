@@ -8,7 +8,9 @@ RUN mkdir "${PCAP}"
 # The compilers and headers are only needed by zkg to build the Spicy
 # analyzers (precompiled .hlto files), so they are purged in the same layer.
 # zeek-community-id is not installed: Community ID is built into Zeek since
-# 6.0 (community_id_v1), and the plugin no longer compiled.
+# 6.0 (community_id_v1), and the plugin no longer compiled. spicy-zip is
+# removed again: Zeek 9 has its own ZIP analyzer (ZIP::File is declared twice),
+# and loading "packages" failed with it. tests/run.sh checks this.
 # hadolint ignore=DL3008
 RUN apt-get update && \
     apt-get upgrade -y && \
@@ -23,6 +25,7 @@ RUN apt-get update && \
         make \
         zlib1g-dev && \
     zkg install --force --skiptests zeek/spicy-analyzers && \
+    zkg remove --force spicy-zip && \
     apt-get purge -y --auto-remove \
         cmake \
         g++ \
