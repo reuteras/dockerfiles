@@ -1,0 +1,56 @@
+---
+# Build the images that have a smoke test and run it against a known pcap
+# (tests/run.sh, tests/pcap/). Catches images that build but no longer work,
+# e.g. a zkg package that stops loading in a new Zeek release.
+
+name: image-tests
+
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - "zeek/**"
+      - "nDPI/**"
+      - "tests/**"
+      - ".github/workflows/image-tests.yml"
+  pull_request:
+    paths:
+      - "zeek/**"
+      - "nDPI/**"
+      - "tests/**"
+      - ".github/workflows/image-tests.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  image-tests:
+    name: ${{ matrix.tool }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tool: "zeek"
+            context: "zeek"
+          - tool: "ndpi"
+            context: "nDPI"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        env:
+          CONTEXT: ${{ matrix.context }}
+        run: docker build --pull -t "image-tests/$CONTEXT" "$CONTEXT"
+
+      - name: Run test
+        env:
+          CONTEXT: ${{ matrix.context }}
+          TOOL: ${{ matrix.tool }}
+        run: tests/run.sh "$TOOL" "image-tests/$CONTEXT"
