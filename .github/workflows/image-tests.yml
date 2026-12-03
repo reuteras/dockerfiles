@@ -44,13 +44,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # Tag by tool, not context: Docker tags must be lowercase (nDPI).
       - name: Build image
         env:
           CONTEXT: ${{ matrix.context }}
-        run: docker build --pull -t "image-tests/$CONTEXT" "$CONTEXT"
+          TOOL: ${{ matrix.tool }}
+        run: docker build --pull -t "image-tests/$TOOL" "$CONTEXT"
 
       - name: Run test
         env:
-          CONTEXT: ${{ matrix.context }}
           TOOL: ${{ matrix.tool }}
-        run: tests/run.sh "$TOOL" "image-tests/$CONTEXT"
+        run: tests/run.sh "$TOOL" "image-tests/$TOOL"
