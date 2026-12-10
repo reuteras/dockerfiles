@@ -1,4 +1,4 @@
-FROM zeek/zeek:9.0@sha256:524cb0ce29f26a6a954fb9c357a8f92b95812476d8240f0ece26617ace249dd0
+FROM zeek/zeek:9.0@sha256:3e411089767bdcb3c5e6c07c1326d8bbad95a7a5515c7fc345ca48373ca66366
 
 LABEL maintainer="Coding <code@ongoing.today>"
 
