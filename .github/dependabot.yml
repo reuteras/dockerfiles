@@ -6,14 +6,26 @@ updates:
     schedule:
       interval: "daily"
     # cooldown omitted: Dependabot crashes (DockerRegistry2::NotFound) when
-    # applying cooldown to python:3.14-bookworm due to a Docker Hub blob 404
-    # Stay on Python 3.14: marimo[recommended] pulls loro, whose PyO3 does
-    # not support 3.15 yet (the build fails). Remove when it does.
+    # applying cooldown to python:3.14-slim-trixie due to a Docker Hub blob 404
+    # Stay on Python 3.14 (also pinned in marimo/pyproject.toml): marimo
+    # before 0.26 pulled loro, whose PyO3 did not support 3.15. Test a 3.15
+    # build before lifting this cap.
     ignore:
       - dependency-name: "python"
         versions: [">=3.15"]
     groups:
       package-deps:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "uv"
+    directory: "/marimo"
+    schedule:
+      interval: "daily"
+    cooldown:
+      default-days: 7
+    groups:
+      python-deps:
         patterns:
           - "*"
 

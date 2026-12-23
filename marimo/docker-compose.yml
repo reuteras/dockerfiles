@@ -6,13 +6,17 @@ services:
     container_name: marimo
     volumes:
       - ./data/files:/data
-      - venv:/home/marimo/.venv
       - cache_uv:/home/marimo/.cache/uv
       - ./data/config:/home/marimo/.config
+    # marimo runs without a token: only publish the port on localhost
     ports:
-      - 2718:2718
+      - "127.0.0.1:2718:2718"
+    # Lets the Ollama URL in marimo.toml resolve on Linux hosts as well
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - OPENAI_API_KEY
     restart: unless-stopped
 
 volumes:
-  venv:
   cache_uv:
