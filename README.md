@@ -1,5 +1,7 @@
 # dockerfiles
 
+<img src="assets/logo.png" alt="dockerfiles icon" width="96">
+
 Collection of Dockerfiles in one repo instead of adding a new repository for each and every tool as I have done before. See list at the end of this page.
 
 ## Tools in this repository
