@@ -1,6 +1,6 @@
 ---
-# Build the images that have a smoke test and run it against a known pcap
-# (tests/run.sh, tests/pcap/). Catches images that build but no longer work,
+# Build the images that have a smoke test and run it (tests/run.sh, with a
+# known pcap in tests/pcap/). Catches images that build but no longer work,
 # e.g. a zkg package that stops loading in a new Zeek release.
 
 name: image-tests
@@ -10,14 +10,24 @@ name: image-tests
     branches:
       - main
     paths:
-      - "zeek/**"
+      - "fq/**"
+      - "hfinger/**"
+      - "marimo/**"
       - "nDPI/**"
+      - "nginx/**"
+      - "snort2suricata/**"
+      - "zeek/**"
       - "tests/**"
       - ".github/workflows/image-tests.yml"
   pull_request:
     paths:
-      - "zeek/**"
+      - "fq/**"
+      - "hfinger/**"
+      - "marimo/**"
       - "nDPI/**"
+      - "nginx/**"
+      - "snort2suricata/**"
+      - "zeek/**"
       - "tests/**"
       - ".github/workflows/image-tests.yml"
   workflow_dispatch:
@@ -35,10 +45,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - tool: "zeek"
-            context: "zeek"
+          - tool: "fq"
+            context: "fq"
+          - tool: "hfinger"
+            context: "hfinger"
+          - tool: "marimo"
+            context: "marimo"
           - tool: "ndpi"
             context: "nDPI"
+          - tool: "nginx"
+            context: "nginx"
+          - tool: "snort2suricata"
+            context: "snort2suricata"
+          - tool: "zeek"
+            context: "zeek"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
