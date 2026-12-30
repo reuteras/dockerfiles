@@ -16,6 +16,11 @@ Collection of Dockerfiles in one repo instead of adding a new repository for eac
 - [snort2suricata](https://github.com/google/gonids) - Converts Snort rules to Suricata rules. Usage and more in [snort2suricata](./snort2suricata/README.md)
 - [zeek](https://github.com/zeek/zeek) - Network security monitoring platform. Usage and more in [zeek](./zeek/README.md)
 
+## Tests
+
+- `tests/run.sh <tool> <image>` starts a built image and checks that the tool works. The `image-tests` workflow runs it for the images that a pull request changes files for: fq, hfinger, marimo, nDPI, nginx, snort2suricata and zeek.
+- `bats tests/` tests `elastic-linux-lpe-lab/generate-env.sh`.
+
 ## Repositories with one tool in each
 
 - [container-notebook](https://github.com/reuteras/container-notebook)
