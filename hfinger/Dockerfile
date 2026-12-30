@@ -22,14 +22,16 @@ RUN apt-get update && apt-get upgrade -yq && apt-get install -yq --no-install-re
 
 WORKDIR /hfinger
 
+# The dependencies in hfinger's requirements.txt, and setuptools for the
+# distutils module, which hfinger imports and Python no longer includes.
 # hadolint ignore=DL3013
 RUN python3 -m venv $VIRTUAL_ENV && \
-    pip3 install --no-cache-dir setuptools && \
-    python3 setup.py install && \
+    pip3 install --no-cache-dir fnvhash==0.2.1 python-magic==0.4.27 setuptools==84.2.1 && \
+    pip3 install --no-cache-dir --no-deps . && \
     rm -rf .git && \
     rm -rf /usr/local/share/man /var/cache/debconf/*-old
 
 USER 65534
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD ["/bin/sh", "-c", "/hfinger/venv/bin/python -c \"import hfinger\" || exit 1"]
+    CMD ["/bin/sh", "-c", "/hfinger/venv/bin/python -c \"import hfinger.analysis\" || exit 1"]

@@ -3,9 +3,6 @@
 #
 #   tests/run.sh fq|hfinger|marimo|ndpi|nginx|snort2suricata|zeek <image>
 #
-# known_bug marks a check that describes the right behaviour but fails today.
-# It fails the test when the bug is gone: then turn it into a normal check.
-#
 # tests/pcap/wikipedia.pcap is Zeek's test trace
 # testing/btest/Traces/wikipedia.pcap from https://github.com/zeek/zeek at
 # commit 50c424a68330fd4c81f20ab57b2bb97bddcb3f96 (BSD license, see COPYING
@@ -24,15 +21,6 @@ echo "$PCAP_SHA256  $pcap" | sha256sum -c --quiet -
 fail() {
     echo "FAIL: $*" >&2
     exit 1
-}
-
-known_bug() {
-    local bug=$1
-    shift
-    if "$@"; then
-        fail "fixed, so make this a normal check: $bug"
-    fi
-    echo "known bug: $bug"
 }
 
 # Start the image in the background and wait until its HEALTHCHECK passes.
@@ -65,12 +53,10 @@ fq)
     echo "fq: $packets packets, $dns DNS messages"
     ;;
 hfinger)
-    fingerprints() {
-        local out
-        out=$(docker run --rm -v "$pcap:/pcap/test.pcap:ro" "$image" \
-            hfinger -f /pcap/test.pcap) && [[ $out == *'"fingerprint": "'[!\"]* ]]
-    }
-    known_bug "hfinger's Python dependencies are not installed" fingerprints
+    out=$(docker run --rm -v "$pcap:/pcap/test.pcap:ro" "$image" \
+        hfinger -f /pcap/test.pcap) || fail "hfinger exited non-zero"
+    [[ $out == *'"fingerprint": "'[!\"]* ]] || fail "no fingerprints: $out"
+    echo "hfinger: fingerprinted HTTP requests"
     ;;
 marimo)
     # The default command, as in docker-compose.yml. --sandbox makes uv
@@ -90,18 +76,16 @@ nginx)
     curl -fsS "$url/upload/test.pcap" | cmp - "$pcap" || fail "the uploaded file differs"
     outside=$(curl -sS -o /dev/null -w '%{http_code}' -T "$pcap" "$url/test.pcap")
     [[ $outside == 4* ]] || fail "upload outside /upload/ gave $outside"
-    upload_2mb() {
-        head -c 2000000 /dev/zero | curl -fsS -T - "$url/upload/big"
-    }
-    known_bug "uploads over 1 MB are refused (client_max_body_size)" upload_2mb
+    head -c 20000000 /dev/zero | curl -fsS -T - "$url/upload/big" ||
+        fail "a 20 MB upload failed"
     echo "nginx: uploaded and fetched a file"
     ;;
 snort2suricata)
     tmp=$(mktemp -d)
     trap 'rm -rf "${tmp:?}"' EXIT
     chmod 755 "$tmp"
-    # Convert the rules in $1. The time limit is there because the converter
-    # can hang; --init lets the signal through.
+    # Convert the rules in $1. The time limit is there because the parser
+    # never returns for some comments; --init lets the signal through.
     convert() {
         printf '%s\n' "$1" >"$tmp/rule.txt"
         timeout 20 docker run --rm --init --network none \
@@ -109,23 +93,24 @@ snort2suricata)
     }
     # shellcheck disable=SC2016 # $HOME_NET is a Snort variable
     http='alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Test GET"; flow:to_server,established; content:"evil"; http_uri; nocase; sid:1000001; rev:1;)'
-    bad='alert tcp any any -> any any (msg:"broken"; sid:x;)'
-    [ "$(convert "$http")" = "$http" ] || fail "a rule was not converted"
-    [ "$(convert "$http"$'\n'"$bad"$'\n'"$http")" = "$http"$'\n'"$http" ] ||
-        fail "the rules around a broken one were not converted"
+    long="# $(printf '%070000d' 0)"
 
-    comment_ok() { [ "$(convert "# a comment"$'\n'"$http" | tail -1)" = "$http" ]; }
-    blank_ok() { [ "$(convert "$http"$'\n\n'"$http")" = "$http"$'\n'"$http" ]; }
-    broken_reported() { [ -n "$(convert "$bad" 2>&1)" ]; }
-    missing_fails() { ! docker run --rm --network none "$image" 2>/dev/null; }
-    long_line_ok() {
-        [ "$(convert "$http"$'\n'"$bad$(printf '%070000d' 0)"$'\n'"$http" | grep -c '^alert')" = 2 ]
-    }
-    known_bug "a comment line makes the converter hang" comment_ok
-    known_bug "a blank line becomes an empty rule" blank_ok
-    known_bug "a rule that can't be parsed is dropped without a message" broken_reported
-    known_bug "a missing rule.txt gives exit status 0" missing_fails
-    known_bug "a line over 64 KiB ends the conversion without a message" long_line_ok
+    # Comments, blank lines, disabled rules and long lines are kept.
+    rules="# a comment"$'\n'"$http"$'\n\n'"$long"$'\n'"#$http"$'\n'"$http"
+    out=$(convert "$rules") || fail "valid rules gave an error"
+    [ "$out" = "$rules" ] || fail "the rules were not converted"
+
+    # A broken rule is reported, and the others are still converted.
+    bad='alert tcp any any -> any any (msg:"broken"; sid:x;)'
+    if out=$(convert "$http"$'\n'"$bad"$'\n'"$http" 2>"$tmp/stderr"); then
+        fail "a broken rule gave exit status 0"
+    fi
+    [ "$out" = "$http"$'\n'"$http" ] || fail "the rules around a broken one were not converted"
+    grep -q '^rule.txt:2: not converted' "$tmp/stderr" || fail "a broken rule was not reported"
+
+    if docker run --rm --network none "$image" 2>/dev/null; then
+        fail "a missing rule.txt gave exit status 0"
+    fi
     echo "snort2suricata: converted rules"
     ;;
 zeek)

@@ -9,7 +9,6 @@ RUN apk update && \
         nginx \
         nginx-mod-http-upload \
         nginx-mod-http-dav-ext && \
-    sed -Ei s"/client_max_body_size 1m;/client_max_body_size 0;/" /etc/nginx/nginx.conf && \
     mkdir -p /usr/share/nginx/html/upload && \
     chown nginx /usr/share/nginx/html/upload && \
     chmod 755 /usr/share/nginx/html/upload

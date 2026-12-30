@@ -18,6 +18,6 @@ COPY --from=build /src/convert /go/src/app/convert
 USER 65534
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD ["/bin/sh", "-c", "/go/src/app/convert --help || exit 1"]
+    CMD ["test", "-x", "/go/src/app/convert"]
 
 CMD ["/go/src/app/convert"]
